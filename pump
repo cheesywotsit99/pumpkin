@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body {
+    margin: 0;
+    background: #000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+canvas.width = 600;
+canvas.height = 500;
+
+let t = 0;
+let blinkTimer = 0;
+let isBlinking = false;
+let blinkDuration = 0;
+
+function glow(color, blur) {
+  ctx.shadowColor = color;
+  ctx.shadowBlur = blur;
+}
+
+function drawEye(cx, cy, w, h, blink) {
+  const eyeH = blink ? h * 0.08 : h;
+
+  ctx.save();
+  glow('#ff8800', 40);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, w, eyeH, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff9900';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  glow('#ffcc00', 20);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, w * 0.85, eyeH * 0.85, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffb300';
+  ctx.fill();
+  ctx.restore();
+
+  if (!blink) {
+    const px = cx + Math.sin(t * 1.3) * 10;
+    const py = cy + Math.cos(t * 0.9) * 6;
+    ctx.save();
+    glow('#ff6600', 10);
+    ctx.beginPath();
+    ctx.ellipse(px, py, w * 0.38, h * 0.45, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#3d1a00';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(px - w * 0.12, py - h * 0.14, w * 0.1, h * 0.1, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,220,0.7)';
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawJackMouth(cx, cy) {
+  const mw = 130;
+  const mh = 55;
+  const toothW = 28;
+  const toothH = 32;
+  const numTeeth = 4;
+  const gapW = 10;
+
+  const tl = cx - mw;
+  const tr = cx + mw;
+  const ty = cy - 18;
+  const by = cy + mh;
+
+  ctx.save();
+  glow('#ff8800', 38);
+  ctx.beginPath();
+  ctx.moveTo(tl, ty);
+  ctx.lineTo(tr, ty);
+  ctx.lineTo(tr, by - 20);
+  ctx.arc(cx, by - 20, mw, 0, Math.PI, false);
+  ctx.lineTo(tl, ty);
+  ctx.closePath();
+  ctx.fillStyle = '#ff9900';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  glow('#ffcc00', 18);
+  ctx.beginPath();
+  ctx.moveTo(tl + 8, ty + 6);
+  ctx.lineTo(tr - 8, ty + 6);
+  ctx.lineTo(tr - 8, by - 22);
+  ctx.arc(cx, by - 20, mw - 8, 0, Math.PI, false);
+  ctx.lineTo(tl + 8, ty + 6);
+  ctx.closePath();
+  ctx.fillStyle = '#ffb300';
+  ctx.fill();
+  ctx.restore();
+
+  const totalW = mw * 2;
+  const sideGap = (totalW - (numTeeth * toothW + (numTeeth - 1) * gapW)) / 2;
+  const startTX = tl + sideGap;
+
+  ctx.save();
+  ctx.fillStyle = '#000';
+  ctx.fillRect(tl - 2, ty - 5, sideGap + 2, toothH + 5);
+  ctx.fillRect(tl + sideGap + numTeeth * toothW + (numTeeth - 1) * gapW, ty - 5, sideGap + 6, toothH + 5);
+  for (let i = 0; i < numTeeth - 1; i++) {
+    const gx = startTX + (i + 1) * toothW + i * gapW;
+    ctx.fillRect(gx, ty - 5, gapW, toothH + 5);
+  }
+  ctx.restore();
+
+  ctx.save();
+  glow('#ff8800', 12);
+  ctx.beginPath();
+  ctx.arc(tl - 14, ty + mh * 0.5, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff9900';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  glow('#ff8800', 12);
+  ctx.beginPath();
+  ctx.arc(tr + 14, ty + mh * 0.5, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff9900';
+  ctx.fill();
+  ctx.restore();
+}
+
+function animate() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const grad = ctx.createRadialGradient(300, 250, 30, 300, 250, 280);
+  grad.addColorStop(0, 'rgba(255,120,0,0.06)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  blinkTimer++;
+  if (!isBlinking && blinkTimer > 180 + Math.random() * 120) {
+    isBlinking = true;
+    blinkDuration = 0;
+    blinkTimer = 0;
+  }
+  if (isBlinking) {
+    blinkDuration++;
+    if (blinkDuration > 12) isBlinking = false;
+  }
+
+  const blink = isBlinking && blinkDuration < 8;
+  const bobY = Math.sin(t * 1.1) * 5;
+
+  drawEye(175, 175 + bobY, 68, 55, blink);
+  drawEye(425, 175 + bobY, 68, 55, blink);
+  drawJackMouth(300, 320 + bobY);
+
+  t += 0.03;
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>
